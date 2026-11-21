@@ -26,6 +26,31 @@ test('route HTML has canonical metadata and escapes untrusted catalog text', () 
   assert.doesNotMatch(html, /<img src=x onerror=/);
 });
 
+test('long product names use concise search titles while retaining the full heading and schema name', () => {
+  const shell = '<html><head><title>AfriClay</title></head><body><div id="root"></div></body></html>';
+  const name = 'JBL Tune 720BT Wireless Over Ear Headphones with Active Noise Cancelling and Long Battery Life';
+  const [,,,, product] = collectPages({ products: [{ slug: 'jbl-headphones', name, status: 'published', price: 3500, stock_quantity: 1, images: [] }] });
+  const html = renderHtml(shell, product);
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+  assert.ok(title);
+  assert.ok(title.length <= 70);
+  assert.match(title, /^JBL Tune 720BT/);
+  assert.match(title, /\.\.\. \| AfriClay Market$/);
+  assert.match(html, new RegExp(`<h1>${name}<\\/h1>`));
+  assert.match(html, new RegExp(`"name":"${name}"`));
+  assert.match(html, new RegExp(`<meta property="og:title" content="${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+});
+
+test('escaped punctuation in long product names does not exceed the title limit', () => {
+  const shell = '<html><head><title>AfriClay</title></head><body><div id="root"></div></body></html>';
+  const name = 'Two-in-One OTG Adapter & Cable USB Type-C & Micro-USB Compatible with Phones and Tablets';
+  const html = renderHtml(shell, { path: '/product/otg-adapter', title: name, description: 'Adapter' });
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+  assert.ok(title);
+  assert.ok(title.length <= 70);
+  assert.match(html, /<h1>Two-in-One OTG Adapter &amp; Cable/);
+});
+
 test('homepage names AfriClay Market in its title and primary heading', () => {
   const shell = '<html><head><title>AfriClay</title></head><body><div id="root"></div></body></html>';
   const home = collectPages({})[0];

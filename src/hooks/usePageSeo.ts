@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { formatSeoTitle } from '../utils/seoTitle';
 
 type PageSeo = { title: string; description: string; path: string; image?: string; schema?: object };
 const site = 'https://www.africlaymarket.com';
@@ -10,7 +11,7 @@ export const usePageSeo = ({ title, description, path, image, schema }: PageSeo)
   const structuredData = schema ? JSON.stringify(schema).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') : '';
   useEffect(() => {
     if (Platform.OS !== 'web' || !focused || typeof document === 'undefined') return;
-    const fullTitle = path === '/' ? `AfriClay Market | ${title}` : `${title} | AfriClay Market`;
+    const fullTitle = formatSeoTitle(title, path === '/');
     const cleanDescription = description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 165);
     const canonical = `${site}${path}`;
     const setMeta = (attribute: 'name' | 'property', key: string, value?: string) => {

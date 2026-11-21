@@ -9,6 +9,20 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character =>
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
 const plainText = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const formatSeoTitle = (title, isHome = false) => {
+  const cleanTitle = plainText(title);
+  const siteName = 'AfriClay Market';
+  const fullTitle = isHome ? `${siteName} | ${cleanTitle}` : `${cleanTitle} | ${siteName}`;
+  if (escapeHtml(fullTitle).length <= 70) return fullTitle;
+  for (let available = 70 - siteName.length - ' | '.length - '...'.length; available > 0; available--) {
+    const prefix = cleanTitle.slice(0, available);
+    const lastSpace = prefix.lastIndexOf(' ');
+    const shortTitle = (lastSpace > available / 2 ? prefix.slice(0, lastSpace) : prefix).trimEnd();
+    const candidate = isHome ? `${siteName} | ${shortTitle}...` : `${shortTitle}... | ${siteName}`;
+    if (escapeHtml(candidate).length <= 70) return candidate;
+  }
+  return siteName;
+};
 const summary = (value, length = 165) => {
   const text = plainText(value);
   return text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
@@ -24,7 +38,7 @@ const publicImage = record => {
 const jsonLd = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
 function renderHtml(shell, page) {
-  const title = page.path === '/' ? `AfriClay Market | ${page.title}` : `${page.title} | AfriClay Market`;
+  const title = formatSeoTitle(page.title, page.path === '/');
   const url = `${SITE}${page.path}`;
   const description = summary(page.description || 'Discover products and services from sellers on AfriClay Market.');
   const image = page.image && /^https:\/\//i.test(page.image) ? page.image : undefined;
