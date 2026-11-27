@@ -165,16 +165,41 @@ function writePages(shell, pages, directory = DIST) {
   fs.writeFileSync(path.join(directory, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 }
 
-async function fetchAll(api, endpoint) {
+async function fetchPage(url, endpoint, { fetchImpl = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), timeoutMs = 30000, attempts = 3 } = {}) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    let response;
+    try {
+      response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+    } catch (error) {
+      if (attempt === attempts) {
+        throw new Error(`SEO catalog request to ${endpoint} timed out or failed after ${attempts} attempts: ${error.message}`, { cause: error });
+      }
+      await wait(attempt * 1000);
+      continue;
+    }
+    if (!response.ok) {
+      if ((response.status === 429 || response.status >= 500) && attempt < attempts) {
+        await wait(attempt * 1000);
+        continue;
+      }
+      throw new Error(`SEO catalog request to ${endpoint} returned HTTP ${response.status}`);
+    }
+    try {
+      return await response.json();
+    } catch (error) {
+      throw new Error(`SEO catalog request to ${endpoint} returned invalid JSON`, { cause: error });
+    }
+  }
+}
+
+async function fetchAll(api, endpoint, options) {
   const results = [];
   let next = new URL(`${api}/${endpoint}?limit=100`);
   const seen = new Set();
   while (next && results.length < 10000) {
     if (seen.has(next.href)) throw new Error(`Repeated pagination URL for ${endpoint}`);
     seen.add(next.href);
-    const response = await fetch(next, { signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error(`${endpoint} returned HTTP ${response.status}`);
-    const body = await response.json();
+    const body = await fetchPage(next, endpoint, options);
     if (Array.isArray(body)) return body;
     if (!Array.isArray(body.results)) throw new Error(`${endpoint} returned an unexpected response`);
     results.push(...body.results);
@@ -196,4 +221,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
-module.exports = { collectPages, renderHtml, writePages };
+module.exports = { collectPages, renderHtml, writePages, fetchAll };

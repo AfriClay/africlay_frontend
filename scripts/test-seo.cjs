@@ -1,6 +1,33 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { collectPages, renderHtml } = require('./generate-seo.cjs');
+const { collectPages, renderHtml, fetchAll } = require('./generate-seo.cjs');
+
+test('SEO catalog fetch retries a transient timeout and keeps real paginated results', async () => {
+  const requests = [];
+  const fetchImpl = async url => {
+    requests.push(url.href);
+    if (requests.length === 1) throw new Error('temporary timeout');
+    if (requests.length === 2) return new Response(JSON.stringify({ results: [{ id: 1 }], next: '/api/products/?page=2' }), { status: 200 });
+    return new Response(JSON.stringify({ results: [{ id: 2 }], next: null }), { status: 200 });
+  };
+  const results = await fetchAll('https://api.example.test/api', 'products/', { fetchImpl, wait: async () => {} });
+  assert.deepEqual(results, [{ id: 1 }, { id: 2 }]);
+  assert.equal(requests.length, 3);
+});
+
+test('SEO catalog fetch retries server failure but reports the failing endpoint', async () => {
+  let requests = 0;
+  const fetchImpl = async () => { requests++; return new Response('unavailable', { status: 503 }); };
+  await assert.rejects(fetchAll('https://api.example.test/api', 'services/', { fetchImpl, wait: async () => {} }), /services\/ returned HTTP 503/);
+  assert.equal(requests, 3);
+});
+
+test('SEO catalog fetch does not retry a permanent client error', async () => {
+  let requests = 0;
+  const fetchImpl = async () => { requests++; return new Response('missing', { status: 404 }); };
+  await assert.rejects(fetchAll('https://api.example.test/api', 'stores/', { fetchImpl, wait: async () => {} }), /stores\/ returned HTTP 404/);
+  assert.equal(requests, 1);
+});
 
 test('only public, published catalog routes receive indexable pages', () => {
   const pages = collectPages({
