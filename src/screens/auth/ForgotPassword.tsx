@@ -7,7 +7,9 @@ import { theme } from '../../theme';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { passwordResetSchema } from '../../validation/authSchemas';
+import { validatePasswordResetFields } from '../../validation/passwordResetFields';
 import { getAuthErrorMessage } from '../../services/authService';
+import { ApiError, extractApiErrorMessage } from '../../services/api';
 import { OTPInput } from '../../components/ui/OTPInput';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -28,6 +30,9 @@ export const ForgotPassword: React.FC = () => {
   const [completed, setCompleted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -52,16 +57,14 @@ export const ForgotPassword: React.FC = () => {
 
   const handleReset = async () => {
     setSubmitError(null);
-    if (code.length !== 6) {
-      setSubmitError('Enter the 6-digit code from your email.');
-      return;
-    }
-    if (password.length < 8) {
-      setSubmitError('Password must be at least 8 characters.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setSubmitError('Passwords do not match.');
+    setCodeError(null);
+    setPasswordError(null);
+    setConfirmError(null);
+    const errors = validatePasswordResetFields(code, password, confirmPassword);
+    if (errors.code || errors.password || errors.confirmation) {
+      setCodeError(errors.code ?? null);
+      setPasswordError(errors.password ?? null);
+      setConfirmError(errors.confirmation ?? null);
       return;
     }
 
@@ -70,8 +73,18 @@ export const ForgotPassword: React.FC = () => {
       await auth.resetPassword(code, password);
       setCompleted(true);
     } catch (error) {
-      setSubmitError(getAuthErrorMessage(error, 'Unable to reset your password.'));
-      setCode('');
+      const fields = error instanceof ApiError && error.data && typeof error.data === 'object' && !Array.isArray(error.data)
+        ? error.data as Record<string, unknown> : {};
+      if (fields.otp_code) {
+        setCodeError(extractApiErrorMessage(fields.otp_code) ?? 'Invalid or expired reset code.');
+        setCode('');
+      } else if (fields.new_password) {
+        setPasswordError(extractApiErrorMessage(fields.new_password) ?? 'Choose a different password.');
+      } else if (fields.new_password_confirm) {
+        setConfirmError(extractApiErrorMessage(fields.new_password_confirm) ?? 'Passwords do not match.');
+      } else {
+        setSubmitError(getAuthErrorMessage(error, 'Unable to reset your password.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -94,9 +107,10 @@ export const ForgotPassword: React.FC = () => {
       <FormFrame style={styles.container}>
         <Text style={styles.title}>Enter Reset Code</Text>
         <Text style={styles.copy}>If an eligible account exists, a 6-digit code was sent to {resetEmail}. Enter it below and choose a new password for that account.</Text>
-        <OTPInput value={code} onChange={setCode} onComplete={() => undefined} error={submitError ?? undefined} accessibilityLabel="Password reset code" />
-        <Input label="New password" required value={password} onChangeText={setPassword} secureTextEntry placeholder="New password" accessibilityLabel="New password" autoComplete="new-password" />
-        <Input label="Confirm password" required value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry placeholder="Repeat new password" accessibilityLabel="Confirm new password" autoComplete="new-password" />
+        <OTPInput value={code} onChange={value => { setCode(value); setCodeError(null); }} onComplete={() => undefined} error={codeError ?? undefined} accessibilityLabel="Password reset code" />
+        <Input label="New password" required value={password} onChangeText={value => { setPassword(value); setPasswordError(null); }} error={passwordError ?? undefined} secureTextEntry placeholder="New password" accessibilityLabel="New password" autoComplete="new-password" />
+        <Input label="Confirm password" required value={confirmPassword} onChangeText={value => { setConfirmPassword(value); setConfirmError(null); }} error={confirmError ?? undefined} secureTextEntry placeholder="Repeat new password" accessibilityLabel="Confirm new password" autoComplete="new-password" />
+        {submitError ? <Text accessibilityRole="alert" style={styles.error}>{submitError}</Text> : null}
         <Button fullWidth onPress={handleReset} loading={loading} loadingLabel="Resetting password" disabled={loading} accessibilityLabel="Reset password">Reset Password</Button>
       </FormFrame>
     );
@@ -126,7 +140,7 @@ export const ForgotPassword: React.FC = () => {
         )}
       />
       {submitError ? <Text style={styles.error}>{submitError}</Text> : null}
-      <Button fullWidth onPress={handleSubmit(onSubmit)} loading={loading} loadingLabel="Sending reset link" accessibilityLabel="Send reset link">Send Reset Link</Button>
+      <Button fullWidth onPress={handleSubmit(onSubmit)} loading={loading} loadingLabel="Sending reset code" accessibilityLabel="Send reset code">Send Reset Code</Button>
     </FormFrame>
   );
 };
