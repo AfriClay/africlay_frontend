@@ -333,15 +333,21 @@ test('password and OTP methods preserve backend request fields', async () => {
   await api.tokenManager.setTokens({ access: 'access', refresh: 'refresh' });
   await auth.authService.resendVerification('member@example.test');
   await auth.authService.sendPasswordReset('member@example.test');
+  await auth.authService.verifyPasswordResetCode(' Member@Example.Test ', ' 123456 ');
   await auth.authService.resetPassword('member@example.test', '123456', 'new-password');
   await auth.authService.changePassword('old-password', 'new-password');
   assert.deepEqual(JSON.parse(requests[0].init.body), { email: 'member@example.test', otp_type: 'email_verification' });
+  assert.ok(requests[2].url.includes('/auth/password-reset/verify/'));
   assert.deepEqual(JSON.parse(requests[2].init.body), {
+    email: 'member@example.test', otp_code: '123456',
+  });
+  assert.equal(requests[2].init.headers.get('Authorization'), null);
+  assert.deepEqual(JSON.parse(requests[3].init.body), {
     email: 'member@example.test', otp_code: '123456',
     new_password: 'new-password', new_password_confirm: 'new-password',
   });
-  assert.equal(requests[3].init.headers.get('Authorization'), 'Bearer access');
-  assert.deepEqual(JSON.parse(requests[3].init.body), {
+  assert.equal(requests[4].init.headers.get('Authorization'), 'Bearer access');
+  assert.deepEqual(JSON.parse(requests[4].init.body), {
     old_password: 'old-password', new_password: 'new-password', new_password_confirm: 'new-password',
   });
 });

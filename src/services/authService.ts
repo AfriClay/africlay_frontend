@@ -146,6 +146,14 @@ export const authService = {
     });
   },
 
+  async verifyPasswordResetCode(email: string, code: string): Promise<void> {
+    await apiClient('/auth/password-reset/verify/', {
+      method: 'POST',
+      auth: false,
+      body: { email: email.trim().toLowerCase(), otp_code: code.trim() },
+    });
+  },
+
   async resetPassword(email: string, code: string, newPassword: string): Promise<void> {
     await apiClient('/auth/password-reset/confirm/', {
       method: 'POST',

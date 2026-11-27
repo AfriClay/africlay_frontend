@@ -16,15 +16,22 @@ const CELL_COUNT = 6;
 export const OTPInput: React.FC<OTPInputProps> = ({ value, onChange, onComplete, error, accessibilityLabel }) => {
   const { colors } = useAppTheme();
   const inputs = useRef<Array<TextInput | null>>([]);
+  const onCompleteRef = useRef(onComplete);
+  const lastCompletedValue = useRef<string | null>(null);
+  onCompleteRef.current = onComplete;
   const [focusedIndex, setFocusedIndex] = useState<number>();
   const digits = useMemo(() => Array.from({ length: CELL_COUNT }, (_, index) => value[index] ?? ''), [value]);
 
   useEffect(() => {
-    if (value.length === CELL_COUNT) {
-      Keyboard.dismiss();
-      onComplete();
+    if (value.length !== CELL_COUNT) {
+      lastCompletedValue.current = null;
+      return;
     }
-  }, [value, onComplete]);
+    if (lastCompletedValue.current === value) return;
+    lastCompletedValue.current = value;
+    Keyboard.dismiss();
+    onCompleteRef.current();
+  }, [value]);
 
   const handleChange = (text: string, index: number) => {
     const digit = text.replace(/[^0-9]/g, '');

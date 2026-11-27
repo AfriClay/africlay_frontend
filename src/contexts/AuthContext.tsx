@@ -25,6 +25,7 @@ interface AuthContextValue extends AuthState {
   verifyEmail: (code: string) => Promise<VerificationResult>;
   resendVerification: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  verifyPasswordResetCode: (code: string) => Promise<void>;
   resetPassword: (code: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   continueAsGuest: () => Promise<void>;
@@ -114,6 +115,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setState(current => ({ ...current, pendingEmail: normalized, pendingVerification: 'password_reset', loading: false, initialized: true }));
   }, []);
 
+  const verifyPasswordResetCode = useCallback(async (code: string) => {
+    if (!state.pendingEmail) throw new Error('Enter your email before verifying the code.');
+    await authService.verifyPasswordResetCode(state.pendingEmail, code);
+  }, [state.pendingEmail]);
+
   const resetPassword = useCallback(async (code: string, newPassword: string) => {
     if (!state.pendingEmail) throw new Error('Enter your email before resetting your password.');
     await authService.resetPassword(state.pendingEmail, code, newPassword);
@@ -139,8 +145,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [state.pendingUser, state.user]);
 
   const value = useMemo(() => ({ ...state, login, register, verifyEmail, resendVerification,
-    sendPasswordReset, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore }),
-    [state, login, register, verifyEmail, resendVerification, sendPasswordReset, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore]);
+    sendPasswordReset, verifyPasswordResetCode, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore }),
+    [state, login, register, verifyEmail, resendVerification, sendPasswordReset, verifyPasswordResetCode, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
