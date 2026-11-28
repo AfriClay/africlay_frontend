@@ -80,6 +80,21 @@ export const Settings: React.FC = () => {
   const [savingEmail, setSavingEmail] = useState(false);
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<'profile' | 'preferences'>();
+  const [localPassword, setLocalPassword] = useState('');
+  const [confirmLocalPassword, setConfirmLocalPassword] = useState('');
+  const [settingLocalPassword, setSettingLocalPassword] = useState(false);
+  const [passwordNotice, setPasswordNotice] = useState<string>();
+  const setupLocalPassword = async () => {
+    if (localPassword !== confirmLocalPassword) { setPasswordNotice('Passwords do not match.'); return; }
+    setSettingLocalPassword(true); setPasswordNotice(undefined);
+    try {
+      await authService.setupClerkPassword(localPassword);
+      setLocalPassword(''); setConfirmLocalPassword('');
+      await client.invalidateQueries({ queryKey: ['profile', userId] });
+      setPasswordNotice('Confirmation password saved.');
+    } catch (cause) { setPasswordNotice(getApiErrorMessage(cause, 'Unable to save confirmation password.')); }
+    finally { setSettingLocalPassword(false); }
+  };
   const startEditing = () => {
     const source = profileQuery.data ?? auth.user;
     setName(source?.name ?? ''); setPhone(source?.phoneNumber ?? ''); setBio(source?.bio ?? '');
@@ -122,6 +137,14 @@ export const Settings: React.FC = () => {
   if (profileQuery.isError) return <ErrorState message="Unable to load your profile." onRetry={() => void profileQuery.refetch()} />;
   return <SafeAreaView style={styles.container} edges={['bottom']}><ScrollView contentContainerStyle={styles.content}>
     <Text style={styles.heading}>Profile</Text>
+    {profileQuery.data?.hasLocalPassword === false ? <View style={styles.preferences}>
+      <Text style={styles.heading}>Payment confirmation password</Text>
+      <Text style={styles.note}>Set this once to protect changes to your M-Pesa payout number.</Text>
+      <Input label="New password" required secureTextEntry value={localPassword} onChangeText={setLocalPassword} autoComplete="new-password" />
+      <Input label="Repeat password" required secureTextEntry value={confirmLocalPassword} onChangeText={setConfirmLocalPassword} autoComplete="new-password" />
+      {passwordNotice ? <Text style={styles.error} accessibilityRole="alert">{passwordNotice}</Text> : null}
+      <Button loading={settingLocalPassword} disabled={!localPassword || !confirmLocalPassword} onPress={() => void setupLocalPassword()}>Save confirmation password</Button>
+    </View> : passwordNotice ? <Text style={styles.success} accessibilityRole="alert">{passwordNotice}</Text> : null}
     {profileQuery.isLoading ? <Text style={styles.note}>Loading profile...</Text> : editing ? <>
       <Input label="Full name" required accessibilityLabel="Full name" value={name} onChangeText={setName} autoComplete="name" />
       <Input label="Phone" optional accessibilityLabel="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />

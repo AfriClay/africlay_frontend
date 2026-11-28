@@ -20,6 +20,7 @@ function createAuth(responses) {
       getApiErrorMessage: () => '',
     };
     if (name === '../content/policies') return { registrationPolicyRequirements: { buyer: ['buyer_terms'] } };
+    if (name === './clerkSession') return { clerkSession: { token: async () => null, signOut: async () => {} } };
     throw new Error(`Unexpected runtime import: ${name}`);
   } });
   return { service: exports.authService, calls, savedTokens };

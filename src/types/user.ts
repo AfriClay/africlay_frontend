@@ -16,6 +16,7 @@ export interface User {
   bio?: string;
   location: string;
   verified: boolean;
+  hasLocalPassword?: boolean;
   onboardingCompleted: boolean;
   stats: Stats;
   role: UserRole;

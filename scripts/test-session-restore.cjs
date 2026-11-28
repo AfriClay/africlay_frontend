@@ -26,6 +26,7 @@ function restoreHarness({ access = 'access', refresh = 'refresh', result } = {})
       if (result instanceof Error) throw result;
       return result ?? { id: 'buyer-id', role: 'buyer' };
     } } };
+    if (name === '../services/clerkSession') return { clerkSession: { signOut: async () => {} } };
     throw new Error(`Unexpected import: ${name}`);
   } });
   return { readSavedSession: exports.readSavedSession, tokens, clears: () => clears };

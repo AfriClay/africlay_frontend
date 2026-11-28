@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { AppFrame } from './src/components/AppFrame';
@@ -22,6 +22,11 @@ import { AppCrashBoundary } from './src/components/AppCrashBoundary';
 import { ThemeProvider } from './src/contexts/ThemeContext';
 import { canAccessOperations } from './src/utils/roles';
 import { catalogKeys, isPublicCatalogQuery } from './src/services/catalogQueries';
+import { clerkEnabled } from './src/config/clerk';
+import { PageSkeleton } from './src/components/ui/PageSkeleton';
+
+const ClerkBootstrap = lazy(() => import('./src/components/auth/ClerkBootstrap').then(module => ({ default: module.ClerkBootstrap })));
+const ClerkSessionBridge = lazy(() => import('./src/components/auth/ClerkSessionBridge').then(module => ({ default: module.ClerkSessionBridge })));
 
 if (Platform.OS !== 'web') {
   SplashScreen.preventAutoHideAsync();
@@ -76,12 +81,13 @@ export default function App() {
   // Web can render with fallback fonts while Inter finishes loading.
   if (!fontsLoaded && Platform.OS !== 'web') return null;
 
-  return (
+  const content = (
     <SafeAreaProvider>
       <ThemeProvider>
         <ResponsiveLayoutProvider>
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
+              {clerkEnabled ? <Suspense fallback={null}><ClerkSessionBridge /></Suspense> : null}
               <AppCrashBoundary><AppContent /></AppCrashBoundary>
             </AuthProvider>
           </QueryClientProvider>
@@ -89,4 +95,5 @@ export default function App() {
       </ThemeProvider>
     </SafeAreaProvider>
   );
+  return clerkEnabled ? <Suspense fallback={<PageSkeleton variant="marketplace" />}><ClerkBootstrap>{content}</ClerkBootstrap></Suspense> : content;
 }

@@ -1,6 +1,7 @@
 import { apiClient, getApiErrorMessage, TokenPair, tokenManager } from './api';
 import { RegistrationRole, StaffRole, User, UserRole } from '../types/user';
 import { registrationPolicyRequirements } from '../content/policies';
+import { clerkSession } from './clerkSession';
 
 type BackendRole = UserRole;
 
@@ -20,6 +21,7 @@ type BackendUser = {
   staff_roles?: StaffRole[];
   is_approved_rider?: boolean;
   is_verified?: boolean;
+  has_local_password?: boolean;
   full_name?: string;
   profile?: BackendProfile | null;
 };
@@ -48,6 +50,7 @@ export const mapBackendUser = (backendUser: BackendUser): User => {
     bio: profile?.bio ?? undefined,
     location: 'Kenya',
     verified: backendUser.is_verified ?? false,
+    hasLocalPassword: backendUser.has_local_password,
     onboardingCompleted: true,
     role: backendUser.role ?? 'buyer',
     staffRoles: backendUser.staff_roles ?? [],
@@ -93,8 +96,36 @@ export const authService = {
     if ('verification_required' in response) {
       return { user: mapBackendUser(response.user), verificationRequired: true };
     }
-    await tokenManager.setTokens(response.tokens);
+    await tokenManager.setTokens(response.tokens, 'legacy');
+    // A legacy password proves ownership before the server links the same verified Clerk email.
+    const clerkToken = await clerkSession.token().catch(() => null);
+    if (clerkToken) {
+      try { await apiClient('/auth/clerk/link/', { method: 'POST', body: { token: clerkToken } }); }
+      catch {
+        // A mismatch must not block legacy login; an expired Django session must not look signed in.
+        if (!await tokenManager.getAccessToken()) throw new Error('Unable to finish sign-in. Please retry.');
+      }
+    }
     return { user: mapBackendUser(response.user), tokens: response.tokens, verificationRequired: false };
+  },
+
+  async exchangeClerk(token: string, role?: RegistrationRole): Promise<User> {
+    const response = await apiClient<AuthResponse>('/auth/clerk/exchange/', {
+      method: 'POST', auth: false,
+      body: { token, ...(role ? { role, accepted_policies: registrationPolicyRequirements[role] } : {}) },
+    });
+    await tokenManager.setTokens(response.tokens, 'clerk');
+    return mapBackendUser(response.user);
+  },
+
+  async setupClerkPassword(password: string): Promise<User> {
+    const token = await clerkSession.token();
+    if (!token) throw new Error('Please sign in with Clerk again before setting your password.');
+    const response = await apiClient<AuthResponse>('/auth/clerk/local-password/', {
+      method: 'POST', body: { token, password },
+    });
+    await tokenManager.setTokens(response.tokens, 'clerk');
+    return mapBackendUser(response.user);
   },
 
   async register(name: string, email: string, password: string, role: RegistrationRole = 'buyer'): Promise<{ user: User; deliveryFailed: boolean }> {
@@ -191,6 +222,7 @@ export const authService = {
       });
     } finally {
       await tokenManager.clearTokens();
+      await clerkSession.signOut();
     }
   },
 

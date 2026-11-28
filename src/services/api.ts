@@ -28,6 +28,7 @@ export const API_URL = resolveApiUrl(configuredApiUrl, Platform.OS, nativeBundle
 export const API_ORIGIN = API_URL.match(/^https?:\/\/[^/]+/i)?.[0] ?? API_URL.replace(/\/api\/?$/, '');
 const ACCESS_TOKEN_KEY = 'africlay.accessToken';
 const REFRESH_TOKEN_KEY = 'africlay.refreshToken';
+const SESSION_SOURCE_KEY = 'africlay.sessionSource';
 
 export type TokenPair = {
   access: string;
@@ -64,6 +65,11 @@ type RequestOptions = Omit<RequestInit, 'body' | 'headers'> & {
 };
 
 export const tokenManager = {
+  async getSessionSource(): Promise<string | undefined> {
+    if (isWeb) return localStorage.getItem(SESSION_SOURCE_KEY) ?? undefined;
+    const SecureStore = await import('expo-secure-store');
+    return (await SecureStore.getItemAsync(SESSION_SOURCE_KEY)) ?? undefined;
+  },
   async getAccessToken(): Promise<string | undefined> {
     if (isWeb) return localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined;
     const SecureStore = await import('expo-secure-store');
@@ -76,17 +82,19 @@ export const tokenManager = {
     return (await SecureStore.getItemAsync(REFRESH_TOKEN_KEY)) ?? undefined;
   },
 
-  async setTokens(tokens?: TokenPair): Promise<void> {
+  async setTokens(tokens?: TokenPair, source?: 'legacy' | 'clerk'): Promise<void> {
     if (!tokens?.access || !tokens?.refresh) throw new Error('Missing session tokens.');
     if (isWeb) {
       localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
       localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
+      if (source) localStorage.setItem(SESSION_SOURCE_KEY, source);
       return;
     }
     const SecureStore = await import('expo-secure-store');
     await Promise.all([
       SecureStore.setItemAsync(ACCESS_TOKEN_KEY, tokens.access),
       SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refresh),
+      ...(source ? [SecureStore.setItemAsync(SESSION_SOURCE_KEY, source)] : []),
     ]);
   },
 
@@ -94,12 +102,14 @@ export const tokenManager = {
     if (isWeb) {
       localStorage.removeItem(ACCESS_TOKEN_KEY);
       localStorage.removeItem(REFRESH_TOKEN_KEY);
+      localStorage.removeItem(SESSION_SOURCE_KEY);
       return;
     }
     const SecureStore = await import('expo-secure-store');
     await Promise.all([
       SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
       SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+      SecureStore.deleteItemAsync(SESSION_SOURCE_KEY),
     ]);
   },
 };

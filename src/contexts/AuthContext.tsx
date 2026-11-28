@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { authService } from '../services/authService';
 import { tokenManager, onSessionExpired } from '../services/api';
 import { RegistrationRole, User } from '../types/user';
+import { clerkSession } from '../services/clerkSession';
 
 export type LoginResult = 'authenticated' | 'onboarding' | 'verification';
 export type VerificationResult = 'authenticated' | 'onboarding';
@@ -31,6 +32,7 @@ interface AuthContextValue extends AuthState {
   continueAsGuest: () => Promise<void>;
   saveProfile: (profile: Partial<User>) => Promise<void>;
   retrySessionRestore: () => Promise<void>;
+  finishClerkSignIn: (token: string, role?: RegistrationRole) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -66,6 +68,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const retrySessionRestore = useCallback(async () => {
     setState(current => ({ ...current, loading: true, initialized: false, restoreError: false }));
     setState(await readSavedSession());
+  }, []);
+
+  const finishClerkSignIn = useCallback(async (token: string, role?: RegistrationRole) => {
+    setState(current => ({ ...current, loading: true }));
+    try { setState(signedInState(await authService.exchangeClerk(token, role))); }
+    catch (error) { setState(current => ({ ...current, loading: false })); throw error; }
   }, []);
 
   const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
@@ -132,7 +140,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
   const continueAsGuest = useCallback(async () => {
     try { await authService.logout(); }
-    finally { setState({ ...signedOut, isGuest: true }); }
+    finally { await clerkSession.signOut(); setState({ ...signedOut, isGuest: true }); }
   }, []);
 
   const saveProfile = useCallback(async (profile: Partial<User>) => {
@@ -145,8 +153,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [state.pendingUser, state.user]);
 
   const value = useMemo(() => ({ ...state, login, register, verifyEmail, resendVerification,
-    sendPasswordReset, verifyPasswordResetCode, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore }),
-    [state, login, register, verifyEmail, resendVerification, sendPasswordReset, verifyPasswordResetCode, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore]);
+    sendPasswordReset, verifyPasswordResetCode, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore, finishClerkSignIn }),
+    [state, login, register, verifyEmail, resendVerification, sendPasswordReset, verifyPasswordResetCode, resetPassword, logout, continueAsGuest, saveProfile, retrySessionRestore, finishClerkSignIn]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 

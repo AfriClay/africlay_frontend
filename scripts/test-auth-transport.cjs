@@ -45,6 +45,7 @@ function harness(platform, fetch, options = {}) {
     require(name) {
       if (name === './api') return api;
       if (name === '../content/policies') return { registrationPolicyRequirements: { buyer: ['buyer_shipping_delivery'] } };
+      if (name === './clerkSession') return { clerkSession: { token: async () => options.clerkToken ?? null, signOut: async () => {} } };
       throw new Error(`Unexpected import: ${name}`);
     },
   });
@@ -258,6 +259,36 @@ test('login and verification store the backend nested token pair', async () => {
   assert.equal(await api.tokenManager.getRefreshToken(), 'login-refresh');
   await auth.authService.verifyEmail('member@example.test', '123456');
   assert.equal(await api.tokenManager.getAccessToken(), 'verified-access');
+});
+
+test('Clerk exchange sends a verified session and records its local session source', async () => {
+  const requests = [];
+  const { auth, api } = harness('web', async (url, init) => {
+    requests.push({ url, init });
+    return json({ user: { id: 'clerk-buyer', email: 'buyer@example.test', role: 'buyer', is_verified: true },
+      tokens: { access: 'clerk-access', refresh: 'clerk-refresh' } });
+  });
+  const user = await auth.authService.exchangeClerk('clerk-session', 'buyer');
+  assert.equal(user.id, 'clerk-buyer');
+  assert.deepEqual(JSON.parse(requests[0].init.body), {
+    token: 'clerk-session', role: 'buyer', accepted_policies: ['buyer_shipping_delivery'],
+  });
+  assert.equal(requests[0].init.headers.get('Authorization'), null);
+  assert.equal(await api.tokenManager.getSessionSource(), 'clerk');
+});
+
+test('legacy sign-in links only after receiving its own Django tokens', async () => {
+  const requests = [];
+  const { auth } = harness('web', async (url, init) => {
+    requests.push({ url, init });
+    if (url.endsWith('/auth/clerk/link/')) return json({ message: 'connected' });
+    return json({ user: { id: 'seller', email: 'seller@example.test', role: 'seller', is_verified: true },
+      tokens: { access: 'django-access', refresh: 'django-refresh' } });
+  }, { clerkToken: 'clerk-session' });
+  await auth.authService.login('seller@example.test', 'existing-password');
+  assert.equal(requests[0].init.headers.get('Authorization'), null);
+  assert.equal(requests[1].init.headers.get('Authorization'), 'Bearer django-access');
+  assert.deepEqual(JSON.parse(requests[1].init.body), { token: 'clerk-session' });
 });
 
 test('registration waits for verification and profile update keeps its Django fields', async () => {

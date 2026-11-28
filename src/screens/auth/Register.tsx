@@ -17,6 +17,7 @@ import { Check } from 'lucide-react-native';
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import { registrationPolicyDetails, registrationPolicyRequirements, type RegistrationPolicyCode } from '../../content/policies';
+import { clerkEnabled } from '../../config/clerk';
 
 type RegisterForm = {
   name: string;
@@ -125,6 +126,7 @@ export const Register: React.FC = () => {
       {formState.errors.acceptTerms?.message ? <Text style={styles.error} accessibilityRole="alert">{formState.errors.acceptTerms.message}</Text> : null}
       {submitError ? <Text style={styles.error}>{submitError}</Text> : null}
       <Button fullWidth onPress={handleSubmit(onSubmit)} disabled={!acceptTerms || auth.loading} loading={auth.loading} loadingLabel="Creating account" accessibilityLabel="Create Account">Create Account</Button>
+      {clerkEnabled ? <Button fullWidth variant="outline" onPress={() => navigation.navigate('ClerkEntry', { mode: 'signUp' })}>Create account with Clerk</Button> : null}
       <View style={styles.footer}><Text style={styles.footerText}>Already have an account?</Text><Button variant="tertiary" size="sm" onPress={() => navigation.navigate(ROUTES.Login)}>Log in</Button></View>
       <Button variant="tertiary" size="sm" onPress={returnToMarketplace}>Back to marketplace</Button>
     </FormFrame>

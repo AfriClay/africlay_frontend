@@ -1,6 +1,7 @@
 import { Splash } from '../screens/auth/Splash';
 import { GetStarted } from '../screens/auth/GetStarted';
 import { Login } from '../screens/auth/Login';
+import { ClerkEntry } from '../screens/auth/ClerkEntry';
 import { Register } from '../screens/auth/Register';
 import { OTPVerification } from '../screens/auth/OTPVerification';
 import { RoleSelection } from '../screens/auth/RoleSelection';
@@ -16,6 +17,7 @@ export type AuthStackParamList = {
   Splash: undefined;
   GetStarted: undefined;
   Login: undefined;
+  ClerkEntry: { mode?: 'signIn' | 'signUp' } | undefined;
   Register: undefined;
   OTPVerification: undefined;
   RoleSelection: undefined;
@@ -46,6 +48,7 @@ export const AuthStack = () => {
       <Stack.Screen name="Splash" component={Splash} />
       <Stack.Screen name="GetStarted" component={GetStarted} />
       <Stack.Screen name="Login" component={Login} />
+      <Stack.Screen name="ClerkEntry" component={ClerkEntry} />
       <Stack.Screen name="Register" component={Register} />
       <Stack.Screen name="OTPVerification" component={OTPVerification} />
       <Stack.Screen name="RoleSelection" component={RoleSelection} />

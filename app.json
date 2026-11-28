@@ -22,6 +22,7 @@
       "favicon": "./assets/africlay-favicon-mark.png"
     },
     "plugins": [
+      "@clerk/expo",
       "expo-image",
       "expo-font",
       "expo-secure-store",

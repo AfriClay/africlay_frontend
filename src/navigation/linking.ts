@@ -15,6 +15,7 @@ export const linking = {
         screens: {
           GetStarted: 'welcome',
           Login: 'login',
+          ClerkEntry: 'clerk',
           Register: 'register',
           OTPVerification: 'verify',
           RoleSelection: 'role',
