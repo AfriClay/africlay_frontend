@@ -14,7 +14,7 @@ if (require.main === module) {
   const env = webBuildEnv(process.env);
   console.log(env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim()
     ? 'Clerk publishable key detected for Expo web build.'
-    : 'Clerk publishable key missing; Clerk sign-in will be hidden.');
+    : 'No build-time Clerk key; the live AfriClay domain uses its pinned public key.');
   const result = spawnSync(process.execPath, [require.resolve('expo/bin/cli'), 'export', '--platform', 'web', '--clear'], {
     env, stdio: 'inherit',
   });

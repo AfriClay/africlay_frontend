@@ -15,15 +15,21 @@ test('web build maps the existing Vercel Clerk variable to Expo without overridi
 test('Clerk appears when a publishable key is configured unless explicitly disabled', () => {
   const source = readFileSync(path.resolve(__dirname, '../src/config/clerk.ts'), 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  const enabledFor = env => {
+  const configFor = (env, hostname) => {
     const exports = {};
-    vm.runInNewContext(code, { exports, process: { env } });
-    return exports.clerkEnabled;
+    vm.runInNewContext(code, { exports, process: { env }, document: hostname ? { location: { hostname } } : undefined });
+    return exports;
   };
-  assert.equal(enabledFor({}), false);
-  assert.equal(enabledFor({ EXPO_PUBLIC_CLERK_AUTH_ENABLED: 'true' }), false);
-  assert.equal(enabledFor({ EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_example' }), true);
-  assert.equal(enabledFor({ EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_example', EXPO_PUBLIC_CLERK_AUTH_ENABLED: 'false' }), false);
+  assert.equal(configFor({}).clerkEnabled, false);
+  assert.equal(configFor({ EXPO_PUBLIC_CLERK_AUTH_ENABLED: 'true' }).clerkEnabled, false);
+  assert.equal(configFor({ EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_example' }).clerkEnabled, true);
+  assert.equal(configFor({ EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_example', EXPO_PUBLIC_CLERK_AUTH_ENABLED: 'false' }).clerkEnabled, false);
+  const live = configFor({ EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_example' }, 'www.africlaymarket.com');
+  assert.equal(live.clerkEnabled, true);
+  assert.equal(live.clerkPublishableKey.startsWith('pk_live_'), true);
+  assert.equal(configFor({}, 'africlaymarket.com').clerkEnabled, true);
+  assert.equal(configFor({}, 'preview.vercel.app').clerkEnabled, false);
+  assert.equal(configFor({ EXPO_PUBLIC_CLERK_AUTH_ENABLED: 'false' }, 'www.africlaymarket.com').clerkEnabled, false);
 });
 
 function createAuth(responses) {

@@ -43,7 +43,7 @@ npx tsc --noEmit
 
 ## Auth And Data Safety
 
-- `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` is required. Never put Clerk secret keys, Google client secrets, or other private credentials in the app or an `EXPO_PUBLIC_` variable.
+- `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` is required for preview and native Clerk builds. The live web domain uses its pinned public production key. Never put Clerk secret keys, Google client secrets, or other private credentials in the app or an `EXPO_PUBLIC_` variable.
 - The native callback scheme is `africlay://auth/callback`; native configuration changes require a rebuild.
 - Clerk role and onboarding values currently use client-editable `unsafeMetadata`; never treat them as backend authorization.
 - Guest state is distinct from signed-out state. Do not infer guest access only from `user` being undefined.
