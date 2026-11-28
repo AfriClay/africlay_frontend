@@ -1,6 +1,18 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { collectPages, renderHtml, fetchAll } = require('./generate-seo.cjs');
+const { collectPages, renderHtml, fetchAll, loadPages } = require('./generate-seo.cjs');
+
+test('temporary catalog outage generates only stable core pages', async () => {
+  const fetchImpl = async () => { throw new Error('temporary timeout'); };
+  const { pages, fallback } = await loadPages('https://api.example.test/api', { fetchImpl, wait: async () => {} });
+  assert.equal(fallback, true);
+  assert.deepEqual(pages.map(page => page.path), ['/', '/products', '/services', '/policies']);
+});
+
+test('permanent catalog errors still fail the SEO build', async () => {
+  const fetchImpl = async () => new Response('not found', { status: 404 });
+  await assert.rejects(loadPages('https://api.example.test/api', { fetchImpl, wait: async () => {} }), /returned HTTP 404/);
+});
 
 test('SEO catalog fetch retries a transient timeout and keeps real paginated results', async () => {
   const requests = [];

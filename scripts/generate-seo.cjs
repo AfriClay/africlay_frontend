@@ -172,7 +172,7 @@ async function fetchPage(url, endpoint, { fetchImpl = fetch, wait = ms => new Pr
       response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       if (attempt === attempts) {
-        throw new Error(`SEO catalog request to ${endpoint} timed out or failed after ${attempts} attempts: ${error.message}`, { cause: error });
+        throw Object.assign(new Error(`SEO catalog request to ${endpoint} timed out or failed after ${attempts} attempts: ${error.message}`, { cause: error }), { transient: true });
       }
       await wait(attempt * 1000);
       continue;
@@ -182,7 +182,9 @@ async function fetchPage(url, endpoint, { fetchImpl = fetch, wait = ms => new Pr
         await wait(attempt * 1000);
         continue;
       }
-      throw new Error(`SEO catalog request to ${endpoint} returned HTTP ${response.status}`);
+      throw Object.assign(new Error(`SEO catalog request to ${endpoint} returned HTTP ${response.status}`), {
+        transient: response.status === 429 || response.status >= 500,
+      });
     }
     try {
       return await response.json();
@@ -208,17 +210,28 @@ async function fetchAll(api, endpoint, options) {
   return results;
 }
 
+async function loadPages(api, options) {
+  const endpoints = ['products/', 'stores/', 'services/', 'products/categories/'];
+  try {
+    const [products, stores, services, categories] = await Promise.all(endpoints.map(endpoint => fetchAll(api, endpoint, options)));
+    return { pages: collectPages({ products, stores, services, categories }), fallback: false };
+  } catch (error) {
+    // A temporary API outage must not prevent a frontend deployment. Only emit
+    // stable public routes; never publish stale or invented catalog entries.
+    if (!error.transient) throw error;
+    console.warn(`SEO: catalog temporarily unavailable (${error.message}); generating core pages only.`);
+    return { pages: collectPages({}), fallback: true };
+  }
+}
+
 async function main() {
   const shell = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   if (!shell.includes('<div id="root"></div>')) throw new Error('Expo HTML shell changed; SEO pages were not generated.');
   const api = (process.env.SEO_API_URL || process.env.EXPO_PUBLIC_API_URL || 'https://africlay-server-main-v4.onrender.com/api').replace(/\/+$/, '');
-  const endpoints = ['products/', 'stores/', 'services/', 'products/categories/'];
-  const [products, stores, services, categories] = await Promise.all(endpoints.map(endpoint => fetchAll(api, endpoint)));
-  const data = { products, stores, services, categories };
-  const pages = collectPages(data);
+  const { pages, fallback } = await loadPages(api);
   writePages(shell, pages);
-  console.log(`SEO: generated ${pages.length} public pages, sitemap.xml and robots.txt.`);
+  console.log(`SEO: generated ${pages.length} ${fallback ? 'core' : 'public'} pages, sitemap.xml and robots.txt.`);
 }
 
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
-module.exports = { collectPages, renderHtml, writePages, fetchAll };
+module.exports = { collectPages, renderHtml, writePages, fetchAll, loadPages };
