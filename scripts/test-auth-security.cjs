@@ -4,6 +4,13 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { webBuildEnv } = require('./export-web.cjs');
+
+test('web build maps the existing Vercel Clerk variable to Expo without overriding the Expo key', () => {
+  assert.equal(webBuildEnv({ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_existing' }).EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY, 'pk_test_existing');
+  assert.equal(webBuildEnv({ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_existing', EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_live_preferred' }).EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY, 'pk_live_preferred');
+  assert.equal(webBuildEnv({}).EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY, undefined);
+});
 
 test('Clerk appears when a publishable key is configured unless explicitly disabled', () => {
   const source = readFileSync(path.resolve(__dirname, '../src/config/clerk.ts'), 'utf8');

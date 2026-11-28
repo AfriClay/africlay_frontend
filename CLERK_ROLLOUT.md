@@ -8,7 +8,7 @@ Clerk verifies identity. Django remains the source of truth for account IDs, ord
 2. On Render, set `CLERK_SECRET_KEY`, `CLERK_JWT_ISSUER` (the Clerk instance issuer/Frontend API URL), and `CLERK_AUTHORIZED_PARTIES` (comma-separated exact web origins allowed to obtain session tokens). Never add the secret key to Expo or Vercel.
 3. Deploy the backend first and apply migration `authapp.0016_user_clerk_user_id`. Confirm `/api/auth/clerk/exchange/` is present. Keep the frontend feature flag off at this point.
 4. On Vercel, set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` for the frontend Production environment and redeploy. A nonempty publishable key shows Clerk sign-in and registration. `EXPO_PUBLIC_CLERK_AUTH_ENABLED=false` is an optional rollback switch; remove it or set it to `true` to use Clerk. These are build-time values. The publishable key is public; the secret key is not.
-   The web build clears Metro's transform cache so a newly configured public key is embedded in the deployed JavaScript.
+   The web build also accepts the existing `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` Vercel variable as a temporary alias. It clears Metro's transform cache so a newly configured public key is embedded in the deployed JavaScript. The Expo-prefixed name takes precedence when both are present.
 5. For native Android/iOS builds, rebuild after adding the Clerk Expo config plugin so the hosted sign-in callback reaches the app.
 
 ## Accounts
