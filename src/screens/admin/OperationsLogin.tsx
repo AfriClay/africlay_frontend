@@ -13,7 +13,7 @@ import { loginSchema } from '../../validation/authSchemas';
 import { canAccessOperations, hasStaffRole, isApprovedRider, isSuperAdmin } from '../../utils/roles';
 import { operationsColors } from './OperationsScaffold';
 import { MarketplaceBrand } from '../../components/ui/MarketplaceBrand';
-import { clerkEnabled } from '../../config/clerk';
+import { ClerkEntryOption } from '../../components/auth/ClerkEntryOption';
 
 type LoginForm = { email: string; password: string };
 
@@ -70,11 +70,11 @@ export const OperationsLogin = () => {
       <MarketplaceBrand compact />
       <Text style={styles.title}>Operations sign in</Text>
       <Text style={styles.copy}>Use your assigned staff account.</Text>
+      <ClerkEntryOption mode="signIn" onPress={() => navigation.navigate('AuthStack', { screen: 'ClerkEntry', params: { mode: 'signIn' } })} />
       <Controller control={control} name="email" render={({ field: { onChange, value }, fieldState }) => <Input label="Email" required value={value} onChangeText={onChange} keyboardType="email-address" autoCapitalize="none" autoComplete="email" autoCorrect={false} placeholder="name@company.com" error={fieldState.error?.message} accessibilityLabel="Operations email" />} />
       <Controller control={control} name="password" render={({ field: { onChange, value }, fieldState }) => <Input label="Password" required value={value} onChangeText={onChange} secureTextEntry autoComplete="current-password" placeholder="Enter your password" error={fieldState.error?.message} accessibilityLabel="Operations password" />} />
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
       <Button fullWidth loading={auth.loading} loadingLabel="Signing in" onPress={handleSubmit(submit)}>Sign in</Button>
-      {clerkEnabled ? <Button fullWidth variant="outline" onPress={() => navigation.navigate('AuthStack', { screen: 'ClerkEntry', params: { mode: 'signIn' } })}>Continue with Clerk</Button> : null}
       <Button fullWidth variant="tertiary" onPress={() => navigation.navigate('AuthStack', {
         screen: 'ForgotPassword',
         params: { returnToOperations: true },

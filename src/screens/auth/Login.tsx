@@ -13,7 +13,7 @@ import { ROUTES } from '../../constants/routes';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/AuthStack';
 import { getAuthErrorMessage } from '../../services/authService';
-import { clerkEnabled } from '../../config/clerk';
+import { ClerkEntryOption } from '../../components/auth/ClerkEntryOption';
 
 type LoginForm = {
   email: string;
@@ -52,6 +52,7 @@ export const Login: React.FC = () => {
   return (
     <FormFrame style={styles.container}>
       <Text style={styles.title}>Log In</Text>
+      <ClerkEntryOption mode="signIn" onPress={() => navigation.navigate('ClerkEntry', { mode: 'signIn' })} />
       <Controller
         control={control}
         name="email"
@@ -90,7 +91,6 @@ export const Login: React.FC = () => {
       {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
       <Button variant="tertiary" size="sm" style={styles.forgot} onPress={() => navigation.navigate(ROUTES.ForgotPassword)}>Forgot password?</Button>
       <Button fullWidth onPress={handleSubmit(onSubmit)} loading={auth.loading} loadingLabel="Logging in" accessibilityLabel="Log In">Log In</Button>
-      {clerkEnabled ? <Button fullWidth variant="outline" onPress={() => navigation.navigate('ClerkEntry', { mode: 'signIn' })}>Continue with Clerk</Button> : null}
       <View style={styles.footer}><Text style={styles.footerText}>Don&apos;t have an account?</Text><Button variant="tertiary" size="sm" onPress={() => navigation.navigate(ROUTES.Register)}>Create account</Button></View>
       <Button variant="tertiary" size="sm" onPress={returnToMarketplace}>Back to marketplace</Button>
     </FormFrame>

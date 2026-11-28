@@ -5,6 +5,20 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+test('Clerk appears when a publishable key is configured unless explicitly disabled', () => {
+  const source = readFileSync(path.resolve(__dirname, '../src/config/clerk.ts'), 'utf8');
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  const enabledFor = env => {
+    const exports = {};
+    vm.runInNewContext(code, { exports, process: { env } });
+    return exports.clerkEnabled;
+  };
+  assert.equal(enabledFor({}), false);
+  assert.equal(enabledFor({ EXPO_PUBLIC_CLERK_AUTH_ENABLED: 'true' }), false);
+  assert.equal(enabledFor({ EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_example' }), true);
+  assert.equal(enabledFor({ EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_example', EXPO_PUBLIC_CLERK_AUTH_ENABLED: 'false' }), false);
+});
+
 function createAuth(responses) {
   const calls = [];
   const savedTokens = [];
