@@ -154,6 +154,10 @@ export const ProductDetails: React.FC = () => {
               <RatingBadge rating={product.rating} reviewCount={product.reviewCount} />
               <ArrowRight size={16} color={theme.colors.primary.dark} />
             </Pressable>}
+            {product.reviewCount === 0 && (product.demoReviewCount ?? 0) > 0 && <Pressable onPress={showReviews} accessibilityRole="button" accessibilityLabel={`Read ${product.demoReviewCount} sample product reviews`} style={styles.reviewJump}>
+              <RatingBadge rating={product.demoRating ?? 0} reviewCount={product.demoReviewCount} sample />
+              <ArrowRight size={16} color={theme.colors.primary.dark} />
+            </Pressable>}
             <Text style={styles.price}>{chosenOption ? formatCurrency(chosenOption.price, product.currency) : `${product.priceOptions?.length ? 'From ' : ''}${formatCurrency(product.price, product.currency)}`}{priceUnitSuffix(product.priceUnit)}</Text>
             {soldOut && <Text style={styles.soldOut}>Sold out</Text>}
             {fullDescription ? <View style={styles.introBlock}>

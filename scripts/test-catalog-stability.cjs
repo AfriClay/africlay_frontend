@@ -151,6 +151,17 @@ test('product list maps backend IDs, category, tags, decimal price, stock and im
   assert.equal(requests.find(item => item.path === '/api/products/').init.credentials, 'omit');
 });
 
+test('catalog preserves customer and sample ratings separately', async () => {
+  const sampled = { ...product, average_rating: 0, review_count: 0, demo_average_rating: 4.5, demo_review_count: 3 };
+  const { service } = harness(route => route.pathname.endsWith('/products/')
+    ? json({ count: 1, next: null, results: [sampled] }) : undefined);
+  const [item] = await service.fetchProducts();
+  assert.equal(item.rating, 0);
+  assert.equal(item.reviewCount, 0);
+  assert.equal(item.demoRating, 4.5);
+  assert.equal(item.demoReviewCount, 3);
+});
+
 test('catalog requests use category and text search without requiring a tag', async () => {
   const { service, requests } = harness();
   const page = await service.fetchProductPage({ category: 'handmade', search: 'Sisal Rug', limit: 24 });

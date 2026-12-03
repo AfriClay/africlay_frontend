@@ -28,7 +28,8 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, on
     <View style={[styles.content, layout === 'grid' && styles.gridContent, layout === 'compact' ? styles.compactContent : null]}>
       <Text numberOfLines={2} ellipsizeMode="tail" style={[styles.name, marketplace && styles.marketplaceName, layout === 'grid' && styles.gridName]}>{product.name}</Text>
       {layout === 'grid' && cardDescription ? <Text numberOfLines={1} ellipsizeMode="tail" style={styles.cardDescription}>{cardDescription}</Text> : null}
-      {product.reviewCount > 0 && <RatingBadge rating={product.rating} reviewCount={product.reviewCount} />}
+      {product.reviewCount > 0 ? <RatingBadge rating={product.rating} reviewCount={product.reviewCount} />
+        : (product.demoReviewCount ?? 0) > 0 ? <RatingBadge rating={product.demoRating ?? 0} reviewCount={product.demoReviewCount} sample /> : null}
       <Text style={[styles.price, marketplace && styles.marketplacePrice, layout === 'grid' && styles.gridPrice]}>{product.priceOptions?.length ? 'From ' : ''}{formatCurrency(product.price, product.currency)}{priceUnitSuffix(product.priceUnit)}</Text>
     </View>
   </Pressable>

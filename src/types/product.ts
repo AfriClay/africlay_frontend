@@ -16,6 +16,8 @@ export interface Product {
   currency: string;
   rating: number;
   reviewCount: number;
+  demoRating?: number;
+  demoReviewCount?: number;
   category: ProductCategory;
   categoryId?: string;
   sellerId: string;

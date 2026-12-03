@@ -25,6 +25,8 @@ const productSchema = z.object({
   status: z.enum(['draft', 'published', 'archived']),
   average_rating: z.union([z.string(), z.number()]).optional().default(0),
   review_count: quantity.optional().default(0),
+  demo_average_rating: z.union([z.string(), z.number()]).optional().default(0),
+  demo_review_count: quantity.optional().default(0),
 });
 const categorySchema = z.object({ id: z.string().min(1), name: z.string().min(1), slug: z.string().min(1), parent: optionalText });
 const tagSchema = z.object({
@@ -132,7 +134,8 @@ const toProduct = (raw: BackendProduct, categories: CatalogCategory[]): Product 
     priceOptions: activePriceOptions,
     currency: raw.currency, category: category?.label ?? 'Uncategorized', categoryId: raw.category ?? undefined,
     tagIds: raw.tags, sellerId: raw.store, images: imageRecords.map(item => item.url), imageRecords,
-    availableQuantity: raw.stock_quantity, rating: asPrice(raw.average_rating), reviewCount: raw.review_count, deliveryEstimate: '',
+    availableQuantity: raw.stock_quantity, rating: asPrice(raw.average_rating), reviewCount: raw.review_count,
+    demoRating: asPrice(raw.demo_average_rating), demoReviewCount: raw.demo_review_count, deliveryEstimate: '',
     weightKg: asPrice(raw.weight_kg),
     lengthCm: raw.length_cm == null ? undefined : asPrice(raw.length_cm),
     widthCm: raw.width_cm == null ? undefined : asPrice(raw.width_cm),
