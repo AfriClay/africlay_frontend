@@ -6,15 +6,13 @@ import { theme } from '../../theme';
 interface RatingBadgeProps {
   rating: number;
   reviewCount?: number;
-  sample?: boolean;
 }
 
-export const RatingBadge: React.FC<RatingBadgeProps> = ({ rating, reviewCount, sample = false }) => (
-  <View style={styles.root} accessible accessibilityLabel={`${sample ? 'Sample rating: ' : ''}${rating.toFixed(1)} out of 5 stars${reviewCount ? ` from ${reviewCount} ${sample ? 'sample' : 'customer'} reviews` : ''}`}>
+export const RatingBadge: React.FC<RatingBadgeProps> = ({ rating, reviewCount }) => (
+  <View style={styles.root} accessible accessibilityLabel={`${rating.toFixed(1)} out of 5 stars${reviewCount ? ` from ${reviewCount} customer reviews` : ''}`}>
     <Star size={14} color={theme.colors.secondary.DEFAULT} fill={theme.colors.secondary.DEFAULT} />
     <Text style={styles.rating}>{rating.toFixed(1)}</Text>
     {reviewCount ? <Text style={styles.meta}> ({reviewCount})</Text> : null}
-    {sample ? <Text style={styles.sample}>Sample</Text> : null}
   </View>
 );
 
@@ -30,11 +28,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   meta: {
-    marginLeft: theme.spacing.xs,
-    color: theme.colors.muted,
-    fontSize: theme.typography.small.fontSize,
-  },
-  sample: {
     marginLeft: theme.spacing.xs,
     color: theme.colors.muted,
     fontSize: theme.typography.small.fontSize,

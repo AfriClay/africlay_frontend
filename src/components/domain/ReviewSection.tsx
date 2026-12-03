@@ -24,8 +24,6 @@ export const ReviewSection = ({ target }: { target: ReviewTarget }) => {
   const query = useQuery({ queryKey: reviewKeys.target(target), queryFn: () => reviewService.list(target), enabled: Boolean(target.id) });
   const ownReview = query.data?.find(review => review.reviewerEmail.toLowerCase() === user?.email?.toLowerCase());
   const realReviews = useMemo(() => query.data?.filter(item => !item.isDemo) ?? [], [query.data]);
-  const demoReviews = useMemo(() => query.data?.filter(item => item.isDemo) ?? [], [query.data]);
-  const demoCount = demoReviews.length;
   const average = useMemo(() => realReviews.length ? realReviews.reduce((sum, item) => sum + item.rating, 0) / realReviews.length : 0, [realReviews]);
   const save = useMutation({
     mutationFn: () => editingId ? reviewService.update(editingId, rating, comment.trim()) : reviewService.create(target, rating, comment.trim()),
@@ -51,7 +49,7 @@ export const ReviewSection = ({ target }: { target: ReviewTarget }) => {
 
   return <View style={styles.root}>
     <View style={styles.headingRow}>
-      <View><Text style={styles.title}>Reviews</Text><Text style={styles.summary}>{realReviews.length ? `${average.toFixed(1)} from ${realReviews.length} customer review${realReviews.length === 1 ? '' : 's'}` : 'No customer reviews yet'}{demoCount ? ` · ${demoCount} example${demoCount === 1 ? '' : 's'}` : ''}</Text></View>
+      <View><Text style={styles.title}>Reviews</Text><Text style={styles.summary}>{realReviews.length ? `${average.toFixed(1)} from ${realReviews.length} customer review${realReviews.length === 1 ? '' : 's'}` : 'No customer reviews yet'}</Text></View>
       {!ownReview && <Button size="sm" variant="outline" onPress={startReview}>Write a review</Button>}
     </View>
     {actionError && <Text style={styles.error} accessibilityRole="alert">{actionError}</Text>}
@@ -67,8 +65,6 @@ export const ReviewSection = ({ target }: { target: ReviewTarget }) => {
     </View>}
     {ownReview && !editingId && <ReviewCard review={ownReview} onEdit={startReview} onDelete={() => void remove.mutateAsync(ownReview.id)} deleting={remove.isPending} />}
     {realReviews.filter(review => review.id !== ownReview?.id).map(review => <ReviewCard key={review.id} review={review} />)}
-    {demoCount > 0 && <Text style={styles.demoHeading}>Sample feedback · Not from real purchases</Text>}
-    {demoReviews.map(review => <ReviewCard key={review.id} review={review} />)}
     <GuestAuthSheet visible={authSheet} onClose={() => setAuthSheet(false)} onAuthenticated={startReview} description="Log in or create an account to write and manage your review." />
   </View>;
 };
@@ -79,7 +75,6 @@ const styles = StyleSheet.create({
   title: { color: theme.colors.ink, fontSize: theme.typography.h3.fontSize, fontWeight: '800' },
   summary: { color: theme.colors.muted, marginTop: 2 },
   muted: { color: theme.colors.muted, paddingVertical: theme.spacing.md },
-  demoHeading: { color: theme.colors.muted, fontWeight: '700', marginBottom: theme.spacing.sm },
   form: { backgroundColor: theme.colors.white, borderRadius: theme.radii.lg, padding: theme.spacing.md, marginBottom: theme.spacing.md, borderWidth: 1, borderColor: theme.colors.border },
   label: { color: theme.colors.ink, fontWeight: '700', marginBottom: theme.spacing.sm },
   stars: { flexDirection: 'row', gap: theme.spacing.xs, marginBottom: theme.spacing.md },
