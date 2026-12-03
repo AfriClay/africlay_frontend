@@ -16,12 +16,12 @@ interface ReviewCardProps {
 export const ReviewCard: React.FC<ReviewCardProps> = ({ review, onEdit, onDelete, deleting }) => (
   <View style={styles.root}>
     <View style={styles.header}>
-      <Text style={styles.author}>{review.reviewerEmail}</Text>
+      <Text style={styles.author}>{review.isDemo ? 'Demo buyer' : review.reviewerEmail}</Text>
       <RatingBadge rating={review.rating} />
     </View>
     {review.comment ? <Text style={styles.text}>{review.comment}</Text> : null}
     <View style={styles.footer}>
-      <Text style={styles.date}>{new Date(review.createdAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+      <Text style={styles.date}>{review.isDemo ? 'Sample review · No purchase verified' : new Date(review.createdAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
       {(onEdit || onDelete) && <View style={styles.actions}>
         {onEdit && <Button variant="icon" size="sm" onPress={onEdit} accessibilityLabel="Edit review" icon={<Pencil size={17} color={theme.colors.primary.DEFAULT} />} />}
         {onDelete && <Button variant="icon" size="sm" onPress={onDelete} disabled={deleting} accessibilityLabel="Delete review" icon={<Trash2 size={17} color={theme.colors.error} />} />}
