@@ -16,7 +16,7 @@ const now = '2026-09-27T09:00:00Z';
 const wishlistItem = { id: itemId, product: productId, product_name: 'Clay Pot', product_slug: 'clay-pot', product_price: '1250.00', created_at: now };
 const notification = { id: notificationId, notification_type: 'booking', title: 'Booking confirmed', message: 'Your booking was confirmed.', is_read: false,
   action: 'buyer_bookings', target_id: bookingId, target_slug: '', created_at: now };
-const review = { id: reviewId, reviewer_email: 'buyer@example.com', rating: 5, comment: 'Excellent', product: productId, service: null, store: null, created_at: now, updated_at: now };
+const review = { id: reviewId, reviewer_email: 'buyer@example.com', reviewer_name: 'Njeri M.', rating: 5, comment: 'Excellent', product: productId, service: null, store: null, created_at: now, updated_at: now };
 const booking = { id: bookingId, service: serviceId, customer_id: userId, service_name: 'Pottery lesson', scheduled_at: '2026-10-01T10:00:00Z', notes: 'First visit', status: 'pending', created_at: now, updated_at: now };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
 
@@ -96,7 +96,9 @@ test('notifications support unread filtering and both read operations', async ()
 
 test('reviews use the target query and create/update payloads', async () => {
   const h = await signedIn();
-  assert.equal((await h.reviews.list({ type: 'product', id: productId }))[0].reviewerEmail, 'buyer@example.com');
+  const [listedReview] = await h.reviews.list({ type: 'product', id: productId });
+  assert.equal(listedReview.reviewerEmail, 'buyer@example.com');
+  assert.equal(listedReview.reviewerName, 'Njeri M.');
   await h.reviews.create({ type: 'product', id: productId }, 5, 'Excellent');
   await h.reviews.update(reviewId, 4, 'Very good');
   assert.equal(h.requests[0].search, `?product=${productId}`);

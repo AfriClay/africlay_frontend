@@ -8,6 +8,7 @@ export type ReviewTarget = { type: 'product' | 'service' | 'store'; id: string }
 const reviewSchema = z.object({
   id: z.string().uuid(),
   reviewer_email: z.string().email(),
+  reviewer_name: z.string().optional(),
   rating: z.number().int().min(1).max(5),
   comment: z.string(),
   is_demo: z.boolean().optional().default(false),
@@ -21,6 +22,7 @@ const reviewSchema = z.object({
 const toReview = (value: z.infer<typeof reviewSchema>): Review => ({
   id: value.id,
   reviewerEmail: value.reviewer_email,
+  reviewerName: value.reviewer_name,
   rating: value.rating,
   comment: value.comment,
   isDemo: value.is_demo,

@@ -16,7 +16,10 @@ interface ReviewCardProps {
 export const ReviewCard: React.FC<ReviewCardProps> = ({ review, onEdit, onDelete, deleting }) => (
   <View style={styles.root}>
     <View style={styles.header}>
-      <Text style={styles.author}>{review.isDemo ? 'Demo buyer' : review.reviewerEmail}</Text>
+      <View style={styles.identity}>
+        <Text style={styles.author}>{review.reviewerName || 'Customer'}</Text>
+        {review.isDemo && <Text style={styles.sampleTag}>Example</Text>}
+      </View>
       <RatingBadge rating={review.rating} />
     </View>
     {review.comment ? <Text style={styles.text}>{review.comment}</Text> : null}
@@ -44,6 +47,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
   },
+  identity: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', flexShrink: 1, gap: theme.spacing.xs },
+  sampleTag: { color: theme.colors.muted, fontSize: theme.typography.small.fontSize },
   author: {
     color: theme.colors.ink,
     fontWeight: '700',

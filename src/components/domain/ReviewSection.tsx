@@ -51,7 +51,7 @@ export const ReviewSection = ({ target }: { target: ReviewTarget }) => {
 
   return <View style={styles.root}>
     <View style={styles.headingRow}>
-      <View><Text style={styles.title}>Reviews</Text><Text style={styles.summary}>{realReviews.length ? `${average.toFixed(1)} from ${realReviews.length} customer review${realReviews.length === 1 ? '' : 's'}` : 'No customer reviews yet'}{demoCount ? ` · ${demoCount} demo sample${demoCount === 1 ? '' : 's'}` : ''}</Text></View>
+      <View><Text style={styles.title}>Reviews</Text><Text style={styles.summary}>{realReviews.length ? `${average.toFixed(1)} from ${realReviews.length} customer review${realReviews.length === 1 ? '' : 's'}` : 'No customer reviews yet'}{demoCount ? ` · ${demoCount} example${demoCount === 1 ? '' : 's'}` : ''}</Text></View>
       {!ownReview && <Button size="sm" variant="outline" onPress={startReview}>Write a review</Button>}
     </View>
     {actionError && <Text style={styles.error} accessibilityRole="alert">{actionError}</Text>}
