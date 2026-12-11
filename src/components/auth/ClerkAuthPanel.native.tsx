@@ -12,8 +12,8 @@ export const ClerkAuthPanel = ({ mode }: { mode: 'signIn' | 'signUp' }) => {
     <Button fullWidth loading={loading} onPress={async () => {
       setError(undefined); setLoading(true);
       try { await startHostedAuth({ mode: mode === 'signUp' ? 'sign-up' : 'sign-in' }); }
-      catch { setError('Clerk sign-in could not be completed. Please retry.'); }
+      catch { setError('Sign-in could not be completed. Please retry.'); }
       finally { setLoading(false); }
-    }}>{mode === 'signUp' ? 'Create account with Clerk' : 'Continue with Clerk'}</Button>
+    }}>{mode === 'signUp' ? 'Create an account' : 'Continue to sign in'}</Button>
   </View>;
 };

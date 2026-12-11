@@ -120,7 +120,7 @@ export const authService = {
 
   async setupClerkPassword(password: string): Promise<User> {
     const token = await clerkSession.token();
-    if (!token) throw new Error('Please sign in with Clerk again before setting your password.');
+    if (!token) throw new Error('Please sign in again before setting your password.');
     const response = await apiClient<AuthResponse>('/auth/clerk/local-password/', {
       method: 'POST', body: { token, password },
     });

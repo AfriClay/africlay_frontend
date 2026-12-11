@@ -31,7 +31,7 @@ const ActiveClerkEntry = () => {
     setBusy(true); setError(undefined);
     try {
       const token = await getToken();
-      if (!token) throw new Error('Clerk session is not ready. Please try again.');
+      if (!token) throw new Error('Your sign-in session is not ready. Please try again.');
       await auth.finishClerkSignIn(token, selectedRole);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 400) {
@@ -54,10 +54,10 @@ const ActiveClerkEntry = () => {
     <Text style={styles.heading}>{route.params?.mode === 'signUp' ? 'Create an account' : 'Sign in'}</Text>
     {!isLoaded ? <Text>Loading secure sign-in…</Text> : !isSignedIn ?
       <ClerkAuthPanel mode={route.params?.mode ?? 'signIn'} /> : needsLink ? <View style={styles.group}>
-        <Text style={styles.copy}>This email already belongs to an AfriClay account. Sign in once with your existing password to connect Clerk and keep your orders and access.</Text>
+        <Text style={styles.copy}>This email already belongs to an AfriClay account. Enter your existing password once to keep your orders and access.</Text>
         <Button fullWidth onPress={() => navigation.replace('Login')}>Use existing password</Button>
       </View> : needsConsent ? <View style={styles.group}>
-        <Text style={styles.copy}>Choose how you will use AfriClay. Your Clerk email is verified.</Text>
+        <Text style={styles.copy}>Choose how you will use AfriClay. Your email is verified.</Text>
         <ChoiceGroup label="Account type" required value={role} onChange={value => { setRole(value); setAccepted(false); }} options={[
           { value: 'buyer', label: 'Buyer' }, { value: 'seller', label: 'Seller' }, { value: 'both', label: 'Buy & sell' },
         ]} />
@@ -74,7 +74,7 @@ const ActiveClerkEntry = () => {
   </ScrollView>;
 };
 
-export const ClerkEntry = () => clerkEnabled ? <ActiveClerkEntry /> : <View style={styles.content}><Text>Clerk sign-in is not enabled yet.</Text></View>;
+export const ClerkEntry = () => clerkEnabled ? <ActiveClerkEntry /> : <View style={styles.content}><Text>This sign-in option is unavailable right now.</Text></View>;
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.colors.cream },

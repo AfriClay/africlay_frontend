@@ -11,10 +11,11 @@ type Props = {
 
 export const ClerkEntryOption = ({ mode, onPress }: Props) => {
   if (!clerkEnabled) return null;
+  const label = mode === 'signUp' ? 'More ways to create an account' : 'More ways to sign in';
   return <View style={styles.group}>
     <Button fullWidth variant="outline" onPress={onPress}
-      accessibilityLabel={mode === 'signUp' ? 'Create account with Clerk' : 'Sign in with Clerk'}>
-      {mode === 'signUp' ? 'Create account with Clerk' : 'Continue with Clerk'}
+      accessibilityLabel={label}>
+      {label}
     </Button>
     <View style={styles.divider} accessibilityLabel="Or use your AfriClay password">
       <View style={styles.line} />
